@@ -144,6 +144,7 @@ This branch is architecture/runtime work only. No production backend, n8n, Fly d
 
 ### SCAN ZIP adapter
 - SCAN ZIP batches are fixed to business scan-water-intelligence and intent resolve_water_system_zip.
+- The ZIP intent is registered for internal dispatch through SANGABRIEL.HOST-01 and is limited to the canonical SCAN business. Missions use the MEGILLAH risk level `low`. Routing alone does not run an external resolver or establish water-system facts.
 - Each item key is a canonical five-digit ZIP. Invalid ZIPs fail before dispatch.
 - Resolver outputs use RESOLVED, NEEDS_MORE_LOCATION, NO_ACTIVE_CWS, or REVIEW_REQUIRED.
 - RESOLVED requires a canonical state-prefixed PWSID plus evidence. Non-resolved states cannot carry a PWSID, preventing an ambiguous ZIP from being persisted as a guessed system.

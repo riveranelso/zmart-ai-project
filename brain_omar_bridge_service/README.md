@@ -16,7 +16,8 @@ Wiring spec: `zmart360/BRAIN_OMAR_BRIDGE_WIRING_SPEC.md`.
   - Non-200 -> `{"ok": false, "error": "<ErrorTypeName>"}` only. Status
     map: caller auth 401, Brain contract/context errors 422, Omar
     config 500, Omar auth/rejected/response 502, Omar unreachable 503,
-    bad JSON 400.
+    bad JSON 400. A valid caller with an unmapped Brain business ID
+    receives `422 UnknownBusinessError`; the bridge does not call Omar.
 - `GET /health` — `{"ok": true, ...}`; never calls Omar, no auth needed.
 
 ## Configuration (environment only)

@@ -120,7 +120,12 @@ def exapostello(mission:dict[str,Any],routes_path:Path|None=None,registry_path:P
         return decision
     base=dict(business_id=ctx.business_id,isolation_key=ctx.isolation_key,context_refs=ctx.context_refs,
               scope=str(mission["scope"]),payload_ref=mission.get("payload_ref"))
-    route=load_derekh(routes_path).get(str(mission["intent"]))
+    from .scan_water import SCAN_BUSINESS_ID, SCAN_ZIP_INTENT
+    intent=str(mission["intent"])
+    if intent == SCAN_ZIP_INTENT and ctx.business_id != SCAN_BUSINESS_ID:
+        decision=DispatchDecision(mid,"REQUIRE_HUMAN_REVIEW","SCAN_ROUTE_BUSINESS_MISMATCH",human_review_required=True,**base)
+        cronicas_emit(mission,decision,cronicas_sink,security_context=security_context); return decision
+    route=load_derekh(routes_path).get(intent)
     if route is None:
         decision=DispatchDecision(mid,"REQUIRE_HUMAN_REVIEW","ROUTE_NOT_FOUND",human_review_required=True,**base)
         cronicas_emit(mission,decision,cronicas_sink,security_context=security_context); return decision

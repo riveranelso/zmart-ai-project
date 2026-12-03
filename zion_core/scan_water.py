@@ -58,7 +58,7 @@ def plan_scan_zip_batch(
         requested_by=requested_by,
         scope="WORKFLOW",
         item_keys=normalized,
-        mission_defaults={"risk_level":"LOW","angel_count_max":1},
+        mission_defaults={"risk_level":"low","angel_count_max":1},
     )
 
 

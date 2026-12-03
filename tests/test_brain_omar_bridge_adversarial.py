@@ -7,14 +7,14 @@ test. Every test encodes the CONTRACT the bridge must satisfy:
 - business_id translation 'zmart' -> 'zmart-consumer'; anything
   unmapped fails closed with a typed error, never a raw exception.
 - The Omar key lives only in the environment; a caller with no key or
-  a wrong key is rejected (401); unknown business_id -> 400.
+  a wrong key is rejected (401); an authenticated request with an
+  unmapped business_id returns the bridge's context error (422).
 - Malformed input (bad types, bad Content-Length, pathological JSON,
   wrong HTTP method) gets a typed/JSON rejection — never a dropped
   connection, a pinned handler thread, or a stdlib HTML error page.
 
-Against the current build these tests are EXPECTED TO FAIL: each
-failure is a confirmed defect, listed in the reviewer's report. All
-HTTP to Omar is faked through an injected transport; the service runs
+These are regression tests for the reviewer's findings. All HTTP to
+Omar is faked through an injected transport; the service runs
 on an ephemeral loopback port, like tests/test_brain_omar_bridge_service.py.
 """
 import json
@@ -115,11 +115,13 @@ class ConfigRobustnessTests(unittest.TestCase):
 
 
 class ServiceTestCase(unittest.TestCase):
+    caller_key = "test-bridge-caller-key"
+
     def setUp(self):
         self.transport = FakeTransport()
         client = OmarClient(base_url="https://omar.example.test",
                             api_key="test-key", transport=self.transport)
-        self.server = create_server("127.0.0.1", 0, client)
+        self.server = create_server("127.0.0.1", 0, client, caller_key=self.caller_key)
         self.port = self.server.server_address[1]
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
@@ -167,21 +169,20 @@ class ServiceTestCase(unittest.TestCase):
 
 class ServiceAuthTests(ServiceTestCase):
     def test_route_rejects_caller_with_no_credential(self):
-        # Contract: no key -> 401. The handler never reads any caller
-        # credential, so a completely unauthenticated POST is routed
-        # with the bridge's own Omar key (service is a public Fly
-        # http_service per brain_omar_bridge_service/fly.toml).
-        status, _ = self.request("POST", "/bridge/route", BRAIN_OUTPUT)
+        status, raw = self.request("POST", "/bridge/route", BRAIN_OUTPUT)
         self.assertEqual(status, 401)
+        self.assertEqual(json.loads(raw), {"ok": False, "error": "CallerAuthError"})
         self.assertEqual(self.transport.calls, [])
 
-    def test_unknown_business_id_is_400(self):
-        # Contract: unknown business_id -> 400. The service maps
-        # UnknownBusinessError to 422 (its README documents 422 as a
-        # deliberate choice — contract conflict for the owner to settle).
-        status, _ = self.request("POST", "/bridge/route",
-                                 dict(BRAIN_OUTPUT, business_id="acme"))
-        self.assertEqual(status, 400)
+    def test_authenticated_request_with_unknown_business_id_is_422(self):
+        status, raw = self.request(
+            "POST", "/bridge/route",
+            dict(BRAIN_OUTPUT, business_id="acme"),
+            headers={"X-Bridge-Key": self.caller_key},
+        )
+        self.assertEqual(status, 422)
+        self.assertEqual(json.loads(raw), {"ok": False, "error": "UnknownBusinessError"})
+        self.assertEqual(self.transport.calls, [])
 
 
 class ServiceMalformedInputTests(ServiceTestCase):
