@@ -35,6 +35,9 @@ routes:
   - intent: internal_dispatch
     command: SANGABRIEL
     host: SANGABRIEL.HOST-01
+  - intent: resolve_water_system_zip
+    command: SANGABRIEL
+    host: SANGABRIEL.HOST-01
   - intent: external_communication
     command: SANGABRIEL
     host: SANGABRIEL.HOST-02
