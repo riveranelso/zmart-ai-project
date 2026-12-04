@@ -1,0 +1,36 @@
+name: ZION infrastructure smoke test
+on:
+  push:
+    branches: ['zion/research-infrastructure']
+    paths: ['infra/zion/**', '.github/workflows/zion-infrastructure.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: infra/zion
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure temporary test credentials
+        run: |
+          printf 'POSTGRES_PASSWORD=%s\nVALKEY_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+      - name: Validate Compose
+        run: docker compose config --quiet
+      - name: Start database and cache
+        run: docker compose up -d --wait postgres valkey
+      - name: Verify pgvector and cache
+        run: |
+          docker compose exec -T postgres psql -U zion -d zion -v ON_ERROR_STOP=1 -c "SELECT '[1,2,3]'::vector;"
+          set -a
+          . ./.env
+          set +a
+          docker compose exec -T -e VALKEYCLI_AUTH="$VALKEY_PASSWORD" valkey valkey-cli ping | grep -x PONG
+      - name: Check research images
+        run: docker compose pull searxng crawl4ai
+      - name: Clean up
+        if: always()
+        run: docker compose down -v
