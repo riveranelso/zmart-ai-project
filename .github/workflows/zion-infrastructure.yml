@@ -28,7 +28,7 @@ jobs:
           set -a
           . ./.env
           set +a
-          docker compose exec -T -e VALKEYCLI_AUTH="$VALKEY_PASSWORD" valkey valkey-cli ping | grep -x PONG
+          docker compose exec -T -e REDISCLI_AUTH="$VALKEY_PASSWORD" valkey valkey-cli ping | grep -x PONG
       - name: Check research images
         run: docker compose pull searxng crawl4ai
       - name: Clean up
